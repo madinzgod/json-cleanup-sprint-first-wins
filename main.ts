@@ -17,7 +17,7 @@ function cleanRecords(records) {
   const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   return [...firstById.values()].sort(byId);
 }
-// Stdlib only: stdin in, one JSON array out, "[]" if empty.
+// Stdlib only: stdin in, one array out, "[]" if empty.
 if (require.main === module) {
   const fs = require("node:fs");
   const records = JSON.parse(fs.readFileSync(0, "utf8"));
