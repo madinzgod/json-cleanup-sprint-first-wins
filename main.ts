@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 
 // Judged text: Node.js 22 program, stdin JSON array -> stdout JSON array.
 // v6: distilled reference -- same proof as v5, shorter and clearer.
-const entry = `// JSON cleanup: first per id wins, numeric order.
+const entry = `// JSON cleanup: first per id wins.
 // Pure core, no IO/mutation: one pass, one Map lookup/record,
 // O(n) dedupe, O(k) space; only k survivors sort, O(k log k).
 function cleanRecords(records) {
