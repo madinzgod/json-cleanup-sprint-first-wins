@@ -4,14 +4,13 @@ import { mkdirSync, writeFileSync } from "node:fs";
 // v4: pure core plus an efficiency proof, inside the 1000-character gate.
 const entry = `// JSON cleanup: first record per id wins, survivors in numeric order.
 
-// Pure core: no IO, no mutation. One pass over n records, one Map
-// lookup each, k survivors: O(n) dedupe, O(k) space, nothing
-// quadratic; only survivors sort, O(k log k).
+// Pure core: no IO, no mutation. One pass, one Map lookup per
+// record, k survivors: O(n) dedupe, O(k) space, nothing quadratic;
+// only survivors sort, O(k log k).
 function cleanRecords(records) {
   const firstById = new Map();
   for (const record of records) {
-    // First wins: later duplicates drop, whatever their data; the
-    // survivor keeps every field exactly as parsed.
+    // First wins: later duplicates drop; survivor keeps all fields.
     if (!firstById.has(record.id)) firstById.set(record.id, record);
   }
   // Compare, never subtract: exact at +/-9007199254740991 and for
@@ -20,8 +19,7 @@ function cleanRecords(records) {
   return [...firstById.values()].sort(byId);
 }
 
-// Standard library only: stdin in, one JSON array out ("[]" if
-// empty), no other stdout noise.
+// Stdlib only: stdin in, one JSON array out ("[]" if empty).
 if (require.main === module) {
   const fs = require("node:fs");
   const records = JSON.parse(fs.readFileSync(0, "utf8"));
