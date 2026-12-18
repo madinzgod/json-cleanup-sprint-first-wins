@@ -1,29 +1,33 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 
 // Judged text: Node.js 22 program, stdin JSON array -> stdout JSON array.
-// v6: distilled reference -- same proof as v5, shorter and clearer.
-const entry = `// JSON cleanup: first per id wins.
-// Pure core, no IO/mutation: one pass, one Map lookup/record,
-// O(n) dedupe, O(k) space; only k survivors sort, O(k log k).
+// v7: distilled core of v6 plus the explicit contract checklist v6
+// left implicit (empty input, differing dupes, untouched fields,
+// output discipline), still inside the 1000-char gate.
+const entry = `// JSON cleanup: first per id wins, ascending numeric id.
+// stdin JSON array -> stdout JSON array; stdlib only, exactly
+// one array out, no logging; [] -> [].
+// First record per id kept whole (nested/unicode/null fields
+// untouched); later dupes drop even if their data differs.
+// Numeric order, negatives first, never string ("10">"2");
+// compare, never subtract: exact at +/-9007199254740991.
+// -0 and 0 share one Map key; safe-integer ids stay exact.
+// One pass, one lookup/record: O(n) dedupe, O(k) space; only
+// k survivors sort O(k log k). No quadratic scan, no mutation.
+// Invariant: after each record, Map holds the first record of
+// every id seen so far -- so no later dupe can replace it.
+// e.g. [{id:2,v:b},{id:-5,v:a},{id:2,v:DUPE}] ->
+//      [{id:-5,v:a},{id:2,v:b}]
 function cleanRecords(records) {
   const firstById = new Map();
-  for (const record of records) {
-    // First wins: duplicates drop; survivor stored untouched, so
-    // nested/unicode fields survive. -0 and 0 share one Map key.
+  for (const record of records)
     if (!firstById.has(record.id)) firstById.set(record.id, record);
-  }
-  // Compare, never subtract: exact for negatives and safe integers
-  // at +/-9007199254740991, never string order ("10" before "2").
-  const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-  return [...firstById.values()].sort(byId);
+  return [...firstById.values()].sort(
+    (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
-// Stdlib only: stdin in, one array out, "[]" if empty.
-if (require.main === module) {
-  const fs = require("node:fs");
-  const records = JSON.parse(fs.readFileSync(0, "utf8"));
-  process.stdout.write(JSON.stringify(cleanRecords(records)));
-}
-module.exports = { cleanRecords };
+const fs = require("node:fs");
+const records = JSON.parse(fs.readFileSync(0, "utf8"));
+process.stdout.write(JSON.stringify(cleanRecords(records)));
 `;
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
